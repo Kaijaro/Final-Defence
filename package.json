@@ -1,0 +1,27 @@
+{
+  "name": "final-defence",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kaijaro/Final-Defence.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Kaijaro/Final-Defence/issues"
+  },
+  "homepage": "https://github.com/Kaijaro/Final-Defence#readme",
+  "dependencies": {
+    "lil-gui": "^0.21.0",
+    "stats.js": "^0.17.0",
+    "three": "^0.184.0",
+    "vite": "^8.0.10"
+  }
+}
