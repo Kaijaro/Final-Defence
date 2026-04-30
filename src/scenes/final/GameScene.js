@@ -36,7 +36,7 @@ import {
 import UnitController from "../../controllers/UnitController";
 import LookAtSystem from "../../systems/LookAtSystem";
 import { EntityBehaviourSystem } from "../../systems/EntityBehaviourSystem";
-import LifespanSystem from "../../systems/LifeSpanSystem";
+import LifespanSystem from "../../systems/LifespanSystem";
 import { EntityLabel } from "../../scripts/ui/world/EntityLabel";
 import Economy, { EconomySource } from "../../scripts/domain/Economy";
 import EconomySystem from "../../systems/EconomySystem";

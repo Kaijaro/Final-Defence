@@ -4,7 +4,7 @@ import Entity from "../../ecs/core/Entity";
 import EntityManager from "../../ecs/core/EntityManager";
 import State from "../../js/ai/decisions/state-machines/State";
 import { Tile, TileLevel } from "../maps/TileLevel";
-import { AStar } from "../pathfinding/Astar";
+import { AStar } from "../pathfinding/AStar";
 import { HPAStar } from "../pathfinding/HPA/HPAStar";
 import { LookAt, PathFollow } from "./AIComponents";
 import { MoveCommand, PathFollowTarget, Targeting } from "./UnitComponents";
@@ -13,82 +13,82 @@ import { MoveCommand, PathFollowTarget, Targeting } from "./UnitComponents";
 
 /** @extends {State<UnitData>} */
 class EntityState extends State {
-    constructor(...params) {
-        super(...params);
+	constructor(...params) {
+		super(...params);
 
-        this.pathfinding = new HPAStar(this.map, AStar.euclidean);
-    }
-    get valid() {
-        return this.data.entity.exists;
-    }
+		this.pathfinding = new HPAStar(this.map, AStar.euclidean);
+	}
+	get valid() {
+		return this.data.entity.exists;
+	}
 
-    get entity() {
-        return this.data.entity;
-    }
+	get entity() {
+		return this.data.entity;
+	}
 
-    get world() {
-        return this.data.world;
-    }
+	get world() {
+		return this.data.world;
+	}
 
-    get map() {
-        return this.data.map;
-    }
+	get map() {
+		return this.data.map;
+	}
 
-    /**
-     * Creates a path to a goal using hpa*
-     *
-     * @param {Tile} goal
-     */
-    generatePath(goal) {
-        const tile = this.map.getTileByWorld(
-            this.entity.get(Transform).position,
-        );
-        if (!tile) return this.pathfinding.emptyPath;
+	/**
+	 * Creates a path to a goal using hpa*
+	 *
+	 * @param {Tile} goal
+	 */
+	generatePath(goal) {
+		const tile = this.map.getTileByWorld(
+			this.entity.get(Transform).position,
+		);
+		if (!tile) return this.pathfinding.emptyPath;
 
-        return this.pathfinding.findPath(tile, goal, this.map);
-    }
+		return this.pathfinding.findPath(tile, goal, this.map);
+	}
 
-    /**
-     * If this is a entity created from a spawner, it will find a new path
-     * to a target type if it has been destroyed
-     *
-     */
-    persistTarget() {
-        const target = this.entity.get(PathFollowTarget);
-        if (target.target.exists) return;
+	/**
+	 * If this is a entity created from a spawner, it will find a new path
+	 * to a target type if it has been destroyed
+	 *
+	 */
+	persistTarget() {
+		const target = this.entity.get(PathFollowTarget);
+		if (target.target.exists) return;
 
-        const candidates = Array.from(target.query);
-        if (candidates.length === 0) return;
+		const candidates = Array.from(target.query);
+		if (candidates.length === 0) return;
 
-        const newTarget = candidates[randInt(0, candidates.length - 1)];
-        const targetTile = this.map.getTileByWorld(
-            newTarget.get(Transform).position,
-        );
+		const newTarget = candidates[randInt(0, candidates.length - 1)];
+		const targetTile = this.map.getTileByWorld(
+			newTarget.get(Transform).position,
+		);
 
-        const pathFollower = this.entity.get(PathFollow);
-        pathFollower.path = this.generatePath(targetTile);
-        pathFollower.targetIndex = 0;
+		const pathFollower = this.entity.get(PathFollow);
+		pathFollower.path = this.generatePath(targetTile);
+		pathFollower.targetIndex = 0;
 
-        target.target = newTarget;
-    }
+		target.target = newTarget;
+	}
 }
 
 /**
  * No commands given - Waits for a command or target
  */
 export class IdleState extends EntityState {
-    enter() {
-        //this.entity.get(Mesh).setColor("yellow");
-    }
+	enter() {
+		//this.entity.get(Mesh).setColor("yellow");
+	}
 
-    exit() {}
+	exit() {}
 
-    update(dt) {
-        if (this.entity.has(PathFollowTarget)) this.persistTarget();
+	update(dt) {
+		if (this.entity.has(PathFollowTarget)) this.persistTarget();
 
-        if (AttackState.tryEnter(this)) return;
-        if (MoveState.tryEnter(this)) return;
-    }
+		if (AttackState.tryEnter(this)) return;
+		if (MoveState.tryEnter(this)) return;
+	}
 }
 
 /**
@@ -98,70 +98,70 @@ export class IdleState extends EntityState {
  * - Transition to idle when reaches location
  */
 export class MoveState extends EntityState {
-    /**
-     *
-     * @param {EntityState} state
-     */
-    static tryEnter(state) {
-        if (this.hasNewCommand(state)) {
-            state.stateMachine.switchState(MoveState);
-            return true;
-        }
+	/**
+	 *
+	 * @param {EntityState} state
+	 */
+	static tryEnter(state) {
+		if (this.hasNewCommand(state)) {
+			state.stateMachine.switchState(MoveState);
+			return true;
+		}
 
-        return false;
-    }
+		return false;
+	}
 
-    /**
-     *
-     * @param {EntityState} state
-     */
-    static hasNewCommand(state) {
-        if (!state.entity.has(MoveCommand)) return false;
-        if (!state.entity.has(PathFollow)) return true;
+	/**
+	 *
+	 * @param {EntityState} state
+	 */
+	static hasNewCommand(state) {
+		if (!state.entity.has(MoveCommand)) return false;
+		if (!state.entity.has(PathFollow)) return true;
 
-        const cmd = state.entity.get(MoveCommand);
-        const pathFollow = state.entity.get(PathFollow);
+		const cmd = state.entity.get(MoveCommand);
+		const pathFollow = state.entity.get(PathFollow);
 
-        return cmd.targetTile.index !== pathFollow.path.last?.data?.index;
-    }
+		return cmd.targetTile.index !== pathFollow.path.last?.data?.index;
+	}
 
-    /**
-     *
-     * @param {EntityState} state
-     */
-    static isPathCompleted(state) {
-        if (!state.entity.has(PathFollow)) return true;
-        const pathFollow = state.entity.get(PathFollow);
+	/**
+	 *
+	 * @param {EntityState} state
+	 */
+	static isPathCompleted(state) {
+		if (!state.entity.has(PathFollow)) return true;
+		const pathFollow = state.entity.get(PathFollow);
 
-        if (pathFollow.path.nodes.length === 0) return true;
-        if (pathFollow.targetIndex === pathFollow.path.last.index) return true;
+		if (pathFollow.path.nodes.length === 0) return true;
+		if (pathFollow.targetIndex === pathFollow.path.last.index) return true;
 
-        return false;
-    }
+		return false;
+	}
 
-    enter() {
-        //this.entity.get(Mesh).setColor("blue");
+	enter() {
+		//this.entity.get(Mesh).setColor("blue");
 
-        const cmd = this.entity.get(MoveCommand);
-        const path = this.generatePath(cmd.targetTile);
+		const cmd = this.entity.get(MoveCommand);
+		const path = this.generatePath(cmd.targetTile);
 
-        this.entity.add(new PathFollow(path));
-    }
+		this.entity.add(new PathFollow(path));
+	}
 
-    exit() {
-        this.entity.removeComponent(PathFollow);
-    }
+	exit() {
+		this.entity.removeComponent(PathFollow);
+	}
 
-    update(dt) {
-        if (AttackState.tryEnter(this)) return;
+	update(dt) {
+		if (AttackState.tryEnter(this)) return;
 
-        if (MoveState.isPathCompleted(this)) {
-            this.entity.removeComponent(MoveCommand);
-            return this.stateMachine.switchState(IdleState);
-        }
+		if (MoveState.isPathCompleted(this)) {
+			this.entity.removeComponent(MoveCommand);
+			return this.stateMachine.switchState(IdleState);
+		}
 
-        if (MoveState.tryEnter(this)) return;
-    }
+		if (MoveState.tryEnter(this)) return;
+	}
 }
 
 /**
@@ -172,63 +172,63 @@ export class MoveState extends EntityState {
  * Returns to idle when the enemy is destroyed (or moving if it has a goal)
  */
 export class AttackState extends EntityState {
-    /**
-     *
-     * @param {EntityState} state
-     */
-    static tryEnter(state) {
-        if (this.hasTarget(state)) {
-            state.stateMachine.switchState(AttackState);
-            return true;
-        }
+	/**
+	 *
+	 * @param {EntityState} state
+	 */
+	static tryEnter(state) {
+		if (this.hasTarget(state)) {
+			state.stateMachine.switchState(AttackState);
+			return true;
+		}
 
-        return false;
-    }
+		return false;
+	}
 
-    enter() {
-        //this.entity.get(Mesh).setColor("red");
-        this.entity.add(new LookAt(this.target));
-    }
+	enter() {
+		//this.entity.get(Mesh).setColor("red");
+		this.entity.add(new LookAt(this.target));
+	}
 
-    exit() {}
+	exit() {}
 
-    update(dt) {
-        if (!AttackState.hasTarget(this)) {
-            this.stateMachine.switchState(IdleState);
-            return;
-        }
+	update(dt) {
+		if (!AttackState.hasTarget(this)) {
+			this.stateMachine.switchState(IdleState);
+			return;
+		}
 
-        const target = this.target;
-        if (!target) return;
+		const target = this.target;
+		if (!target) return;
 
-        if (!this.entity.has(LookAt)) {
-            this.entity.add(new LookAt(target));
-        }
+		if (!this.entity.has(LookAt)) {
+			this.entity.add(new LookAt(target));
+		}
 
-        const lookAt = this.entity.get(LookAt);
+		const lookAt = this.entity.get(LookAt);
 
-        if (lookAt.target !== target) {
-            lookAt.target = this.target;
-        }
-    }
+		if (lookAt.target !== target) {
+			lookAt.target = this.target;
+		}
+	}
 
-    /**
-     *
-     * @param {EntityState} state
-     */
-    static hasTarget(state) {
-        if (!state.entity.has(Targeting)) return false;
-        const targeting = state.entity.get(Targeting);
+	/**
+	 *
+	 * @param {EntityState} state
+	 */
+	static hasTarget(state) {
+		if (!state.entity.has(Targeting)) return false;
+		const targeting = state.entity.get(Targeting);
 
-        if (targeting.target) {
-            return true;
-        }
+		if (targeting.target) {
+			return true;
+		}
 
-        return false;
-    }
+		return false;
+	}
 
-    get target() {
-        if (!this.entity.has(Targeting)) return;
-        return this.entity.get(Targeting).target;
-    }
+	get target() {
+		if (!this.entity.has(Targeting)) return;
+		return this.entity.get(Targeting).target;
+	}
 }
